@@ -1,0 +1,34 @@
+name: stock-monitor
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # UTC；北京时间为 8 小时后
+  workflow_dispatch: {}       # 允许手动触发
+
+permissions:
+  contents: write             # 允许提交状态文件
+
+concurrency:
+  group: stock-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 运行库存检查
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        shell: pwsh
+        run: ./monitor.ps1
+
+      - name: 保存库存状态
+        run: |
+          git config user.name "stock-bot"
+          git config user.email "actions@github.com"
+          git add stock_state.json
+          git diff --cached --quiet || git commit -m "chore: update stock state [skip ci]"
+          git push
