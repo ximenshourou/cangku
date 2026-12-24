@@ -1,49 +1,52 @@
 {
-  "chatgpt-ios-pro-100": {
-    "status": "in_stock",
-    "skus": {
-      "ChatGPT iOS Pro 100 月卡（不开票）": false,
-      "ChatGPT iOS Pro 100 月卡（需开票）": false
-    },
-    "time": "2026-12-24 13:57"
-  },
-  "chatgpt-pro-200": {
-    "status": "in_stock",
-    "skus": {
-      "ChatGPT Pro 200 月卡（需开票）": false,
-      "ChatGPT Pro 200 月卡（不开票）": false
-    },
-    "time": "2026-12-24 13:57"
-  },
-  "us-sms-verification": {
-    "status": "in_stock",
-    "skus": {
-      "Codex 美国接码｜短信验证激活卡密": false
-    },
-    "time": "2026-12-24 13:57"
-  },
   "chatgpt-ios-pro-200": {
+    "skus": {
+      "ChatGPT iOS Pro 200 月卡（不开票）": true,
+      "ChatGPT iOS Pro 200 月卡（需开票）": false
+    },
     "status": "partial",
-    "skus": {
-      "ChatGPT iOS Pro 200 月卡（需开票）": false,
-      "ChatGPT iOS Pro 200 月卡（不开票）": true
-    },
-    "time": "2026-12-24 13:57"
-  },
-  "chatgpt-pro-100": {
-    "status": "in_stock",
-    "skus": {
-      "ChatGPT  Pro 100 月卡（开票）": false,
-      "ChatGPT  Pro 100 月卡（不开票）": false
-    },
-    "time": "2026-12-24 13:57"
+    "time": "2026-12-24 14:12"
   },
   "chatgpt-plus": {
-    "status": "in_stock",
     "skus": {
       "ChatGPT Plus 月卡（不开票）": false,
       "ChatGPT Plus 月卡（需开票）": false
     },
-    "time": "2026-12-24 13:57"
+    "status": "in_stock",
+    "time": "2026-12-24 14:12"
+  },
+  "chatgpt-pro-200": {
+    "skus": {
+      "ChatGPT Pro 200 月卡（不开票）": false,
+      "ChatGPT Pro 200 月卡（需开票）": false
+    },
+    "status": "in_stock",
+    "time": "2026-12-24 14:12"
+  },
+  "_last_run": {
+    "time": "2026-12-24 14:12"
+  },
+  "chatgpt-pro-100": {
+    "skus": {
+      "ChatGPT  Pro 100 月卡（开票）": false,
+      "ChatGPT  Pro 100 月卡（不开票）": false
+    },
+    "status": "in_stock",
+    "time": "2026-12-24 14:12"
+  },
+  "chatgpt-ios-pro-100": {
+    "skus": {
+      "ChatGPT iOS Pro 100 月卡（不开票）": false,
+      "ChatGPT iOS Pro 100 月卡（需开票）": false
+    },
+    "status": "in_stock",
+    "time": "2026-12-24 14:12"
+  },
+  "us-sms-verification": {
+    "skus": {
+      "Codex 美国接码｜短信验证激活卡密": false
+    },
+    "status": "in_stock",
+    "time": "2026-12-24 14:12"
   }
 }
