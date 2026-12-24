@@ -49,6 +49,23 @@ if (Test-Path $stateFile) {
     try { (Get-Content $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $state[$_.Name] = $_.Value } } catch {}
 }
 
+# 频率控制：GitHub cron 固定每 10 分钟触发，实际间隔跟随 products.json 的 interval_minutes
+$interval = 10
+try { $interval = [int]$cfg.interval_minutes } catch {}
+if ($interval -lt 1) { $interval = 1 }
+$lastRunStr = ''
+try { $lastRunStr = [string]$state['_last_run'].time } catch {}
+if ($lastRunStr) {
+    try {
+        $lastRun = [DateTime]::ParseExact($lastRunStr, 'yyyy-MM-dd HH:mm', $null)
+        $elapsed = ($nowBj - $lastRun).TotalMinutes
+        if ($elapsed -lt ($interval - 0.5)) {
+            Write-Log ("距上次检查 {0:N1} 分钟，未到 {1} 分钟间隔，跳过" -f $elapsed, $interval)
+            exit 0
+        }
+    } catch {}
+}
+
 $notifications = @()
 $newState = @{}
 
@@ -105,6 +122,7 @@ foreach ($p in $products) {
 
 foreach ($n in $notifications) { Send-Feishu $n }
 
+$newState['_last_run'] = @{ time = $now }
 $newState | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding utf8NoBOM
 
 $statusText = ($products | ForEach-Object { "$($_.name)=$($newState[$_.slug].status)" }) -join ', '
