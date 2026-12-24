@@ -78,6 +78,7 @@ $notifications = @()
 $newState = @{}
 $statusLines = @()
 $firstStatus = $true
+$soldNow = @()
 
 foreach ($p in $products) {
     $data = $null
@@ -117,6 +118,7 @@ foreach ($p in $products) {
     foreach ($k in $skuMap.Keys) {
         $ic = if ($skuMap[$k]) { '❌' } else { '✅' }
         $statusLines += "- ${k}：$ic"
+        if ($skuMap[$k]) { $soldNow += "$($p.name) $k" }
     }
 
     $prevSkus = @{}
@@ -145,6 +147,11 @@ foreach ($p in $products) {
 
 foreach ($n in $notifications) { Send-Feishu $n }
 
+if ($testMode -or $isHbDue) {
+    foreach ($s in $soldNow) {
+        Send-Feishu "**📢 补货通知** <at user_id=`"all`"></at>`n`n以下规格当前无货：`n`n- ❌ $s`n`n- 时间：$now"
+    }
+}
 if ($testMode) {
     $msg = "<at user_id=`"all`"></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
