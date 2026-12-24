@@ -11,6 +11,7 @@ $prodFile  = Join-Path $PSScriptRoot 'products.json'
 $bjZone = [System.TimeZoneInfo]::FindSystemTimeZoneById('Asia/Shanghai')
 $nowBj  = [System.TimeZoneInfo]::ConvertTime([DateTime]::UtcNow, $bjZone)
 $now    = $nowBj.ToString('yyyy-MM-dd HH:mm')
+$testMode = ($env:TEST_MODE -eq 'true')
 
 function Write-Log([string]$msg) { Write-Host "$(Get-Date -Format 'HH:mm:ss')  $msg" }
 
@@ -19,7 +20,7 @@ $cfg = $null
 try { $cfg = Get-Content $prodFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
 $mStart = [string]$cfg.monitor_start
 $mEnd   = [string]$cfg.monitor_end
-if ($mStart -and $mEnd) {
+if (-not $testMode -and $mStart -and $mEnd) {
     try {
         $sTs = [TimeSpan]::Parse($mStart)
         $eTs = [TimeSpan]::Parse($mEnd)
@@ -55,7 +56,14 @@ try { $interval = [int]$cfg.interval_minutes } catch {}
 if ($interval -lt 1) { $interval = 1 }
 $lastRunStr = ''
 try { $lastRunStr = [string]$state['_last_run'].time } catch {}
-if ($lastRunStr) {
+
+# 每日心跳：每天 9 点后第一轮发一次状态汇报，证明云端存活
+$lastHb = ''
+try { $lastHb = [string]$state['_heartbeat'].date } catch {}
+$isHbDue = $false
+if (-not $testMode -and $nowBj.TimeOfDay -ge [TimeSpan]::FromHours(9) -and $lastHb -ne $nowBj.ToString('yyyy-MM-dd')) { $isHbDue = $true }
+
+if (-not $testMode -and -not $isHbDue -and $lastRunStr) {
     try {
         $lastRun = [DateTime]::ParseExact($lastRunStr, 'yyyy-MM-dd HH:mm', $null)
         $elapsed = ($nowBj - $lastRun).TotalMinutes
@@ -121,6 +129,30 @@ foreach ($p in $products) {
 }
 
 foreach ($n in $notifications) { Send-Feishu $n }
+
+function Build-StatusLines {
+    $lines = @()
+    $first = $true
+    foreach ($p in $products) {
+        if (-not $first) { $lines += '' }
+        $first = $false
+        $st = $newState[$p.slug]
+        if (-not $st -or -not $st.skus) { $lines += "$($p.name)：⚠️ 查询失败"; continue }
+        $lines += $p.name
+        $st.skus.PSObject.Properties | ForEach-Object { $ic = if ([bool]$_.Value) { '❌' } else { '✅' }; $lines += "- $($_.Name)：$ic" }
+    }
+    return $lines
+}
+
+if ($testMode) {
+    $msg = "<at user_id=`"all`"></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + (Build-StatusLines -join "`n") + "`n`n- 时间：$now"
+    Send-Feishu $msg
+}
+if ($isHbDue) {
+    $msg = "<at user_id=`"all`"></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + (Build-StatusLines -join "`n") + "`n`n- 时间：$now"
+    Send-Feishu $msg
+    $newState['_heartbeat'] = @{ date = $nowBj.ToString('yyyy-MM-dd') }
+}
 
 $newState['_last_run'] = @{ time = $now }
 $newState | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding utf8NoBOM
