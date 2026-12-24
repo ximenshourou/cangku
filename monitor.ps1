@@ -1,0 +1,111 @@
+﻿# 数字小铺库存监控（GitHub Actions 版）
+# 由 GitHub Actions 每 10 分钟调度；Webhook 地址从环境变量 WEBHOOK_URL 读取
+# 时区：监控时段与时间戳均按北京时间计算
+
+$ErrorActionPreference = 'Stop'
+
+$hookUrl   = $env:WEBHOOK_URL
+$stateFile = Join-Path $PSScriptRoot 'stock_state.json'
+$prodFile  = Join-Path $PSScriptRoot 'products.json'
+
+$bjZone = [System.TimeZoneInfo]::FindSystemTimeZoneById('Asia/Shanghai')
+$nowBj  = [System.TimeZoneInfo]::ConvertTime([DateTime]::UtcNow, $bjZone)
+$now    = $nowBj.ToString('yyyy-MM-dd HH:mm')
+
+function Write-Log([string]$msg) { Write-Host "$(Get-Date -Format 'HH:mm:ss')  $msg" }
+
+# 监控时段限制（products.json 的 monitor_start / monitor_end，北京时间；留空 = 全天监控）
+$cfg = $null
+try { $cfg = Get-Content $prodFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
+$mStart = [string]$cfg.monitor_start
+$mEnd   = [string]$cfg.monitor_end
+if ($mStart -and $mEnd) {
+    try {
+        $sTs = [TimeSpan]::Parse($mStart)
+        $eTs = [TimeSpan]::Parse($mEnd)
+        if ($nowBj.TimeOfDay -lt $sTs -or $nowBj.TimeOfDay -ge $eTs) {
+            Write-Log "非监控时段（$mStart - $mEnd 北京时间），本轮跳过"
+            exit 0
+        }
+    } catch { Write-Log "监控时段配置无效（$mStart / $mEnd），按全天监控处理" }
+}
+
+$products = @()
+try { $products = @($cfg.products | ForEach-Object { [pscustomobject]@{ slug = $_.slug; name = $_.name } }) } catch {}
+if (-not $products) { Write-Log 'products.json 无商品，退出'; exit 0 }
+
+function Send-Feishu([string]$markdown) {
+    $body = @{ msg_type = 'interactive'; card = @{ elements = @(@{ tag = 'markdown'; content = $markdown }) } } | ConvertTo-Json -Depth 6
+    try {
+        $r = Invoke-RestMethod -Uri $hookUrl -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
+        if ($r.StatusCode -eq 0) { Write-Log '飞书通知已发送' }
+        else { Write-Log "飞书发送失败: $($r.StatusCode) $($r.Msg)" }
+    } catch { Write-Log "飞书发送异常: $($_.Exception.Message)" }
+}
+
+# 读取上次状态
+$state = @{}
+if (Test-Path $stateFile) {
+    try { (Get-Content $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $state[$_.Name] = $_.Value } } catch {}
+}
+
+$notifications = @()
+$newState = @{}
+
+foreach ($p in $products) {
+    $data = $null
+    for ($i = 0; $i -lt 2 -and -not $data; $i++) {   # 失败重试一次
+        try { $data = Invoke-RestMethod -Uri "https://shuzixs.cn/api/v1/public/products/$($p.slug)" -Headers @{ Accept = 'application/json' } -TimeoutSec 20 } catch { Start-Sleep -Seconds 3 }
+    }
+
+    if (-not $data) {
+        $newState[$p.slug] = @{ status = 'error'; time = $now }
+        if ($state[$p.slug].status -ne 'error') {
+            $notifications += "<at user_id=`"all`"></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+        }
+        continue
+    }
+
+    $soldOut = [bool]$data.data.is_sold_out
+    $skuMap = @{}
+    foreach ($s in @($data.data.skus)) {
+        $skuName = $s.spec_values.'zh-CN'
+        if (-not $skuName) { $skuName = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
+        $skuMap[$skuName] = [bool]$s.is_sold_out
+    }
+    if (-not $skuMap.Count) { $skuMap['全部规格'] = $soldOut }
+
+    $soldCount = @($skuMap.Values | Where-Object { $_ }).Count
+    $prodStatus = if ($soldCount -eq $skuMap.Count) { 'sold_out' } elseif ($soldCount -gt 0) { 'partial' } else { 'in_stock' }
+    $newState[$p.slug] = @{ status = $prodStatus; skus = $skuMap; time = $now }
+
+    $prevSkus = @{}
+    if ($state[$p.slug] -and $state[$p.slug].skus) {
+        $state[$p.slug].skus.PSObject.Properties | ForEach-Object { $prevSkus[$_.Name] = [bool]$_.Value }
+    }
+
+    if ($state[$p.slug].status -eq 'error') {
+        $notifications += "<at user_id=`"all`"></at>`n`n**✅ 检查恢复：$($p.name)**`n`n上一轮检查失败，本轮已恢复正常检查，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
+    }
+
+    $justSoldOut = @($skuMap.Keys | Where-Object { $skuMap[$_] -and -not $prevSkus[$_] })
+    $justBack    = @($skuMap.Keys | Where-Object { -not $skuMap[$_] -and $prevSkus.ContainsKey($_) -and $prevSkus[$_] })
+    $hasBaseline = $prevSkus.Count -gt 0   # 首轮只建基线，不补发历史缺货
+
+    if ($hasBaseline) {
+        foreach ($s in $justSoldOut) {
+            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知**`n`n以下规格当前无货：`n`n- ❌ $($p.name) $s`n`n- 时间：$now"
+        }
+    }
+    if ($hasBaseline -and $justBack) {
+        $lines = ($justBack | ForEach-Object { "- ✅ $_ 有货" }) -join "`n"
+        $notifications += "<at user_id=`"all`"></at>`n`n**✅ 恢复有货：$($p.name)**`n`n以下规格恢复可购买：`n`n$lines`n`n- 时间：$now`n- [前往商品页面](https://shuzixs.cn/products/$($p.slug))"
+    }
+}
+
+foreach ($n in $notifications) { Send-Feishu $n }
+
+$newState | ConvertTo-Json -Depth 4 | Set-Content -Path $stateFile -Encoding utf8NoBOM
+
+$statusText = ($products | ForEach-Object { "$($_.name)=$($newState[$_.slug].status)" }) -join ', '
+Write-Log "检查完成：$statusText；通知 $($notifications.Count) 条"
