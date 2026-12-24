@@ -1,4 +1,4 @@
-﻿{
+{
     "products":  [
                      {
                          "slug":  "chatgpt-plus",
@@ -13,16 +13,16 @@
                          "name":  "ChatGPT iOS Pro 100"
                      },
                      {
-                         "slug":  "us-sms-verification",
-                         "name":  "US 短信验证"
-                     },
-                     {
                          "slug":  "chatgpt-pro-200",
                          "name":  "ChatGPT Pro 200【代充到自己账号·质保30天】"
                      },
                      {
                          "slug":  "chatgpt-ios-pro-200",
                          "name":  "ChatGPT IOS Pro 200【代充到自己账号·质保30天】-不可囤货，升级可拍，请当天就用"
+                     },
+                     {
+                         "slug":  "us-sms-verification",
+                         "name":  "US 短信验证"
                      }
                  ],
     "monitor_start":  "",
