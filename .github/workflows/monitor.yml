@@ -3,7 +3,12 @@ name: stock-monitor
 on:
   schedule:
     - cron: '*/10 * * * *'   # UTC；北京时间为 8 小时后
-  workflow_dispatch: {}       # 允许手动触发
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: '测试模式（发送实时状态到飞书群）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write             # 允许提交状态文件
@@ -22,6 +27,7 @@ jobs:
       - name: 运行库存检查
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
         shell: pwsh
         run: ./monitor.ps1
 
