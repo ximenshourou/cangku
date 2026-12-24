@@ -76,6 +76,8 @@ if (-not $testMode -and -not $isHbDue -and $lastRunStr) {
 
 $notifications = @()
 $newState = @{}
+$statusLines = @()
+$firstStatus = $true
 
 foreach ($p in $products) {
     $data = $null
@@ -85,6 +87,10 @@ foreach ($p in $products) {
 
     if (-not $data) {
         $newState[$p.slug] = @{ status = 'error'; time = $now }
+        if (-not $firstStatus) { $statusLines += '' }
+        $firstStatus = $false
+        $statusLines += $p.name
+        $statusLines += '- ⚠️ 查询失败'
         if ($state[$p.slug].status -ne 'error') {
             $notifications += "<at user_id=`"all`"></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
         }
@@ -103,6 +109,15 @@ foreach ($p in $products) {
     $soldCount = @($skuMap.Values | Where-Object { $_ }).Count
     $prodStatus = if ($soldCount -eq $skuMap.Count) { 'sold_out' } elseif ($soldCount -gt 0) { 'partial' } else { 'in_stock' }
     $newState[$p.slug] = @{ status = $prodStatus; skus = $skuMap; time = $now }
+
+    # 生成该商品的状态展示行（测试/心跳消息用）
+    if (-not $firstStatus) { $statusLines += '' }
+    $firstStatus = $false
+    $statusLines += $p.name
+    foreach ($k in $skuMap.Keys) {
+        $ic = if ($skuMap[$k]) { '❌' } else { '✅' }
+        $statusLines += "- ${k}：$ic"
+    }
 
     $prevSkus = @{}
     if ($state[$p.slug] -and $state[$p.slug].skus) {
@@ -130,26 +145,12 @@ foreach ($p in $products) {
 
 foreach ($n in $notifications) { Send-Feishu $n }
 
-function Build-StatusLines {
-    $lines = @()
-    $first = $true
-    foreach ($p in $products) {
-        if (-not $first) { $lines += '' }
-        $first = $false
-        $st = $newState[$p.slug]
-        if (-not $st -or -not $st.skus) { $lines += "$($p.name)：⚠️ 查询失败"; continue }
-        $lines += $p.name
-        $st.skus.PSObject.Properties | ForEach-Object { $ic = if ([bool]$_.Value) { '❌' } else { '✅' }; $lines += "- $($_.Name)：$ic" }
-    }
-    return $lines
-}
-
 if ($testMode) {
-    $msg = "<at user_id=`"all`"></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + (Build-StatusLines -join "`n") + "`n`n- 时间：$now"
+    $msg = "<at user_id=`"all`"></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
 }
 if ($isHbDue) {
-    $msg = "<at user_id=`"all`"></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + (Build-StatusLines -join "`n") + "`n`n- 时间：$now"
+    $msg = "<at user_id=`"all`"></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
     $newState['_heartbeat'] = @{ date = $nowBj.ToString('yyyy-MM-dd') }
 }
