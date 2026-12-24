@@ -1,6 +1,16 @@
 {
+  "_last_run": {
+    "time": "2026-12-24 14:39"
+  },
+  "us-sms-verification": {
+    "time": "2026-12-24 14:39",
+    "skus": {
+      "Codex 美国接码｜短信验证激活卡密": false
+    },
+    "status": "in_stock"
+  },
   "chatgpt-pro-100": {
-    "time": "2026-12-24 14:33",
+    "time": "2026-12-24 14:39",
     "skus": {
       "ChatGPT  Pro 100 月卡（不开票）": false,
       "ChatGPT  Pro 100 月卡（开票）": false
@@ -8,44 +18,34 @@
     "status": "in_stock"
   },
   "chatgpt-pro-200": {
-    "time": "2026-12-24 14:33",
+    "time": "2026-12-24 14:39",
     "skus": {
-      "ChatGPT Pro 200 月卡（需开票）": false,
-      "ChatGPT Pro 200 月卡（不开票）": false
-    },
-    "status": "in_stock"
-  },
-  "chatgpt-plus": {
-    "time": "2026-12-24 14:33",
-    "skus": {
-      "ChatGPT Plus 月卡（不开票）": false,
-      "ChatGPT Plus 月卡（需开票）": false
-    },
-    "status": "in_stock"
-  },
-  "_last_run": {
-    "time": "2026-12-24 14:33"
-  },
-  "chatgpt-ios-pro-200": {
-    "time": "2026-12-24 14:33",
-    "skus": {
-      "ChatGPT iOS Pro 200 月卡（不开票）": true,
-      "ChatGPT iOS Pro 200 月卡（需开票）": false
-    },
-    "status": "partial"
-  },
-  "us-sms-verification": {
-    "time": "2026-12-24 14:33",
-    "skus": {
-      "Codex 美国接码｜短信验证激活卡密": false
+      "ChatGPT Pro 200 月卡（不开票）": false,
+      "ChatGPT Pro 200 月卡（需开票）": false
     },
     "status": "in_stock"
   },
   "chatgpt-ios-pro-100": {
-    "time": "2026-12-24 14:33",
+    "time": "2026-12-24 14:39",
     "skus": {
-      "ChatGPT iOS Pro 100 月卡（需开票）": false,
-      "ChatGPT iOS Pro 100 月卡（不开票）": false
+      "ChatGPT iOS Pro 100 月卡（不开票）": false,
+      "ChatGPT iOS Pro 100 月卡（需开票）": false
+    },
+    "status": "in_stock"
+  },
+  "chatgpt-ios-pro-200": {
+    "time": "2026-12-24 14:39",
+    "skus": {
+      "ChatGPT iOS Pro 200 月卡（需开票）": false,
+      "ChatGPT iOS Pro 200 月卡（不开票）": true
+    },
+    "status": "partial"
+  },
+  "chatgpt-plus": {
+    "time": "2026-12-24 14:39",
+    "skus": {
+      "ChatGPT Plus 月卡（不开票）": false,
+      "ChatGPT Plus 月卡（需开票）": false
     },
     "status": "in_stock"
   }
