@@ -103,7 +103,7 @@ foreach ($p in $products) {
     foreach ($s in @($data.data.skus)) {
         $skuName = $s.spec_values.'zh-CN'
         if (-not $skuName) { $skuName = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
-        if ($skuName -eq 'Codex美国接码｜短信验证激活卡密') { $skuName = 'Codex 接ma' }
+        if ($skuName -like 'Codex*') { $skuName = 'Codex 接ma' }
         $skuName = $skuName -replace ("^" + [regex]::Escape($p.name) + "\s*"), ''
         $skuMap[$skuName] = [bool]$s.is_sold_out
     }
