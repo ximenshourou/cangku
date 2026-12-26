@@ -103,6 +103,8 @@ foreach ($p in $products) {
     foreach ($s in @($data.data.skus)) {
         $skuName = $s.spec_values.'zh-CN'
         if (-not $skuName) { $skuName = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
+        if ($skuName -eq 'Codex美国接码｜短信验证激活卡密') { $skuName = 'Codex 接ma' }
+        $skuName = $skuName -replace ("^" + [regex]::Escape($p.name) + "\s*"), ''
         $skuMap[$skuName] = [bool]$s.is_sold_out
     }
     if (-not $skuMap.Count) { $skuMap['全部规格'] = $soldOut }
@@ -118,7 +120,7 @@ foreach ($p in $products) {
     foreach ($k in $skuMap.Keys) {
         $ic = if ($skuMap[$k]) { '❌' } else { '✅' }
         $statusLines += "- ${k}：$ic"
-        if ($skuMap[$k]) { $soldNow += "$($p.name) $k" }
+        if ($skuMap[$k]) { $soldNow += [pscustomobject]@{ text = "$($p.name)"; sku = $k; slug = $p.slug } }
     }
 
     $prevSkus = @{}
@@ -130,13 +132,13 @@ foreach ($p in $products) {
         $notifications += "<at user_id=`"all`"></at>`n`n**✅ 检查恢复：$($p.name)**`n`n上一轮检查失败，本轮已恢复正常检查，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
     }
 
-    $justSoldOut = @($skuMap.Keys | Where-Object { $skuMap[$_] -and -not $prevSkus[$_] })
     $justBack    = @($skuMap.Keys | Where-Object { -not $skuMap[$_] -and $prevSkus.ContainsKey($_) -and $prevSkus[$_] })
-    $hasBaseline = $prevSkus.Count -gt 0   # 首轮只建基线，不补发历史缺货
+    $hasBaseline = $prevSkus.Count -gt 0   # 首轮只建基线
 
+    # 每轮扫描到无货的规格都提醒，一款规格一条独立消息（带商品链接）
     if ($hasBaseline) {
-        foreach ($s in $justSoldOut) {
-            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知**`n`n以下规格当前无货：`n`n- ❌ $($p.name) $s`n`n- 时间：$now"
+        foreach ($s in @($skuMap.Keys | Where-Object { $skuMap[$_] })) {
+            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now"
         }
     }
     if ($hasBaseline -and $justBack) {
@@ -149,7 +151,7 @@ foreach ($n in $notifications) { Send-Feishu $n }
 
 if ($testMode -or $isHbDue) {
     foreach ($s in $soldNow) {
-        Send-Feishu "**📢 补货通知** <at user_id=`"all`"></at>`n`n以下规格当前无货：`n`n- ❌ $s`n`n- 时间：$now"
+        Send-Feishu "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now"
     }
 }
 if ($testMode) {
