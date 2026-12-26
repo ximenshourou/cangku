@@ -138,7 +138,7 @@ foreach ($p in $products) {
     # 每轮扫描到无货的规格都提醒，一款规格一条独立消息（带商品链接）
     if ($hasBaseline) {
         foreach ($s in @($skuMap.Keys | Where-Object { $skuMap[$_] })) {
-            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now"
+            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now`n━━━━━━━━━━━━"
         }
     }
     if ($hasBaseline -and $justBack) {
@@ -151,7 +151,7 @@ foreach ($n in $notifications) { Send-Feishu $n }
 
 if ($testMode -or $isHbDue) {
     foreach ($s in $soldNow) {
-        Send-Feishu "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now"
+        Send-Feishu "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now`n━━━━━━━━━━━━"
     }
 }
 if ($testMode) {
