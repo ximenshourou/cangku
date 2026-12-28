@@ -98,6 +98,19 @@ foreach ($p in $products) {
         continue
     }
 
+    if ($data -and -not $data.data) {
+        # 接口正常返回但没有商品数据 = 商品已下架
+        $newState[$p.slug] = @{ status = 'offline'; time = $now }
+        if (-not $firstStatus) { $statusLines += '' }
+        $firstStatus = $false
+        $statusLines += $p.name
+        $statusLines += '- ⛔ 已下架'
+        if ($state[$p.slug].status -ne 'offline') {
+            $notifications += "<at user_id=`"all`"></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 已从网站下架，接口已查不到该商品。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+        }
+        continue
+    }
+
     $soldOut = [bool]$data.data.is_sold_out
     $skuMap = @{}
     foreach ($s in @($data.data.skus)) {
@@ -130,6 +143,9 @@ foreach ($p in $products) {
 
     if ($state[$p.slug].status -eq 'error') {
         $notifications += "<at user_id=`"all`"></at>`n`n**✅ 检查恢复：$($p.name)**`n`n上一轮检查失败，本轮已恢复正常检查，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
+    }
+    if ($state[$p.slug].status -eq 'offline') {
+        $notifications += "<at user_id=`"all`"></at>`n`n**🔄 商品重新上架：$($p.name)**`n`n该商品已重新上架，恢复监控，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
     }
 
     $justBack    = @($skuMap.Keys | Where-Object { -not $skuMap[$_] -and $prevSkus.ContainsKey($_) -and $prevSkus[$_] })
