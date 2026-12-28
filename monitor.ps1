@@ -124,7 +124,7 @@ foreach ($p in $products) {
         $statusLines += $p.name
         $statusLines += '- ⚠️ 查询失败'
         if ($state[$p.slug].status -ne 'error') {
-            $notifications += "<at id=all></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+            $notifications += "<at id=all></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now"
         }
         continue
     }
@@ -137,7 +137,7 @@ foreach ($p in $products) {
         $statusLines += $p.name
         $statusLines += '- ⛔ 已下架'
         if ($state[$p.slug].status -ne 'offline') {
-            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 已从网站下架，接口已查不到该商品。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 已从网站下架，接口已查不到该商品。`n`n- 时间：$now"
         }
         continue
     }
@@ -156,7 +156,7 @@ foreach ($p in $products) {
         $statusLines += $p.name
         $statusLines += '- ⛔ 已下架'
         if ($state[$p.slug].status -ne 'offline') {
-            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 商品内容已被清空（空壳），视为下架。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 商品内容已被清空（空壳），视为下架。`n`n- 时间：$now"
         }
         continue
     }
@@ -204,12 +204,12 @@ foreach ($p in $products) {
     # 每轮扫描到无货的规格都提醒，一款规格一条独立消息（带商品链接）
     if ($hasBaseline) {
         foreach ($s in @($skuMap.Keys | Where-Object { $skuMap[$_] })) {
-            $notifications += "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now`n━━━━━━━━━━━━"
+            $notifications += "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n`n时间：$now`n━━━━━━━━━━━━"
         }
     }
     if ($hasBaseline -and $justBack) {
         $lines = ($justBack | ForEach-Object { "- ✅ $_ 有货" }) -join "`n"
-        $notifications += "<at id=all></at>`n`n**✅ 恢复有货：$($p.name)**`n`n以下规格恢复可购买：`n`n$lines`n`n- 时间：$now`n- [前往商品页面](https://shuzixs.cn/products/$($p.slug))"
+        $notifications += "<at id=all></at>`n`n**✅ 恢复有货：$($p.name)**`n`n以下规格恢复可购买：`n`n$lines`n`n- 时间：$now"
     }
 }
 
@@ -217,7 +217,7 @@ foreach ($n in $notifications) { Send-Feishu $n; Send-Wecom $n }
 
 if ($testMode -or $isHbDue) {
     foreach ($s in $soldNow) {
-        Send-Feishu "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now`n━━━━━━━━━━━━"
+        Send-Feishu "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n`n时间：$now`n━━━━━━━━━━━━"
     }
 }
 if ($testMode) {
