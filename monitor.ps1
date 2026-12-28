@@ -15,6 +15,13 @@ $testMode = ($env:TEST_MODE -eq 'true')
 
 function Write-Log([string]$msg) { Write-Host "$(Get-Date -Format 'HH:mm:ss')  $msg" }
 
+# 显示名清理：去掉 ChatGPT 前缀；US 短信验证 → US  yan证
+function Format-DisplayName([string]$n) {
+    $n = $n -replace '(?i)^chatgpt\s+', ''
+    if ($n -match '^US\s*短信验证$') { $n = 'US  yan证' }
+    return $n
+}
+
 # 监控时段限制（products.json 的 monitor_start / monitor_end，北京时间；留空 = 全天监控）
 $cfg = $null
 try { $cfg = Get-Content $prodFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
@@ -103,6 +110,8 @@ $firstStatus = $true
 $soldNow = @()
 
 foreach ($p in $products) {
+    $origName = $p.name
+    $p.name = Format-DisplayName $p.name
     $data = $null
     for ($i = 0; $i -lt 2 -and -not $data; $i++) {   # 失败重试一次
         try { $data = Invoke-RestMethod -Uri "https://shuzixs.cn/api/v1/public/products/$($p.slug)" -Headers @{ Accept = 'application/json' } -TimeoutSec 20 } catch { Start-Sleep -Seconds 3 }
@@ -158,7 +167,7 @@ foreach ($p in $products) {
         $skuName = $s.spec_values.'zh-CN'
         if (-not $skuName) { $skuName = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
         if ($skuName -like 'Codex*') { $skuName = 'Codex 接ma' }
-        $skuName = $skuName -replace ("^" + ($p.name -replace '\s+', '\s*') + "\s*"), ''
+        $skuName = $skuName -replace ("^" + ($origName -replace '\s+', '\s*') + "\s*"), ''
         $skuMap[$skuName] = [bool]$s.is_sold_out
     }
     if (-not $skuMap.Count) { $skuMap['全部规格'] = $soldOut }
