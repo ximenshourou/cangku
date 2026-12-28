@@ -93,7 +93,7 @@ foreach ($p in $products) {
         $statusLines += $p.name
         $statusLines += '- ⚠️ 查询失败'
         if ($state[$p.slug].status -ne 'error') {
-            $notifications += "<at user_id=`"all`"></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+            $notifications += "<at id=all></at>`n`n**⚠️ 库存检查失败**`n`n**$($p.name)** 连续两次请求失败，本轮未能检查。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
         }
         continue
     }
@@ -106,7 +106,7 @@ foreach ($p in $products) {
         $statusLines += $p.name
         $statusLines += '- ⛔ 已下架'
         if ($state[$p.slug].status -ne 'offline') {
-            $notifications += "<at user_id=`"all`"></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 已从网站下架，接口已查不到该商品。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 已从网站下架，接口已查不到该商品。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
         }
         continue
     }
@@ -142,10 +142,10 @@ foreach ($p in $products) {
     }
 
     if ($state[$p.slug].status -eq 'error') {
-        $notifications += "<at user_id=`"all`"></at>`n`n**✅ 检查恢复：$($p.name)**`n`n上一轮检查失败，本轮已恢复正常检查，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
+        $notifications += "<at id=all></at>`n`n**✅ 检查恢复：$($p.name)**`n`n上一轮检查失败，本轮已恢复正常检查，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
     }
     if ($state[$p.slug].status -eq 'offline') {
-        $notifications += "<at user_id=`"all`"></at>`n`n**🔄 商品重新上架：$($p.name)**`n`n该商品已重新上架，恢复监控，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
+        $notifications += "<at id=all></at>`n`n**🔄 商品重新上架：$($p.name)**`n`n该商品已重新上架，恢复监控，当前状态：$(if ($prodStatus -eq 'in_stock') { '有货' } else { '存在无货规格' })。`n`n- 时间：$now"
     }
 
     $justBack    = @($skuMap.Keys | Where-Object { -not $skuMap[$_] -and $prevSkus.ContainsKey($_) -and $prevSkus[$_] })
@@ -154,12 +154,12 @@ foreach ($p in $products) {
     # 每轮扫描到无货的规格都提醒，一款规格一条独立消息（带商品链接）
     if ($hasBaseline) {
         foreach ($s in @($skuMap.Keys | Where-Object { $skuMap[$_] })) {
-            $notifications += "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now`n━━━━━━━━━━━━"
+            $notifications += "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($p.name)`n规格：$s`n🔗 https://shuzixs.cn/products/$($p.slug)`n`n时间：$now`n━━━━━━━━━━━━"
         }
     }
     if ($hasBaseline -and $justBack) {
         $lines = ($justBack | ForEach-Object { "- ✅ $_ 有货" }) -join "`n"
-        $notifications += "<at user_id=`"all`"></at>`n`n**✅ 恢复有货：$($p.name)**`n`n以下规格恢复可购买：`n`n$lines`n`n- 时间：$now`n- [前往商品页面](https://shuzixs.cn/products/$($p.slug))"
+        $notifications += "<at id=all></at>`n`n**✅ 恢复有货：$($p.name)**`n`n以下规格恢复可购买：`n`n$lines`n`n- 时间：$now`n- [前往商品页面](https://shuzixs.cn/products/$($p.slug))"
     }
 }
 
@@ -167,15 +167,15 @@ foreach ($n in $notifications) { Send-Feishu $n }
 
 if ($testMode -or $isHbDue) {
     foreach ($s in $soldNow) {
-        Send-Feishu "<at user_id=`"all`"></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now`n━━━━━━━━━━━━"
+        Send-Feishu "<at id=all></at>`n`n**📢 补货通知（无货提醒）**`n`n❌ $($s.text)`n规格：$($s.sku)`n🔗 https://shuzixs.cn/products/$($s.slug)`n`n时间：$now`n━━━━━━━━━━━━"
     }
 }
 if ($testMode) {
-    $msg = "<at user_id=`"all`"></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
+    $msg = "<at id=all></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
 }
 if ($isHbDue) {
-    $msg = "<at user_id=`"all`"></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
+    $msg = "<at id=all></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
     $newState['_heartbeat'] = @{ date = $nowBj.ToString('yyyy-MM-dd') }
 }
