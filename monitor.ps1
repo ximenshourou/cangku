@@ -72,9 +72,18 @@ try { $lastRunStr = [string]$state['_last_run'].time } catch {}
 
 # 每日心跳：每天 9 点后第一轮发一次状态汇报，证明云端存活
 $lastHb = ''
-try { $lastHb = [string]$state['_heartbeat'].date } catch {}
+# 每天固定三个时间点汇报库存：09:00 / 12:00 / 18:00（北京时间）
+try { $lastHb = [string]$state['_heartbeat'].time } catch {}
 $isHbDue = $false
-if (-not $testMode -and $nowBj.TimeOfDay -ge [TimeSpan]::FromHours(9) -and $lastHb -ne $nowBj.ToString('yyyy-MM-dd')) { $isHbDue = $true }
+if (-not $testMode) {
+    foreach ($slot in @('09:00', '12:00', '18:00')) {
+        try {
+            $slotTs = [datetime]::ParseExact("$($nowBj.ToString('yyyy-MM-dd')) $slot", 'yyyy-MM-dd HH:mm', $null)
+            $lastTs = if ($lastHb) { [datetime]::ParseExact($lastHb, 'yyyy-MM-dd HH:mm', $null) } else { [datetime]::MinValue }
+            if ($nowBj -ge $slotTs -and $lastTs -lt $slotTs) { $isHbDue = $true }
+        } catch {}
+    }
+}
 
 if (-not $testMode -and -not $isHbDue -and $lastRunStr) {
     try {
@@ -208,9 +217,10 @@ if ($testMode) {
     Send-Wecom $msg
 }
 if ($isHbDue) {
-    $msg = "<at id=all></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
+    $msg = "<at id=all></at>`n`n**📊 库存汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
-    $newState['_heartbeat'] = @{ date = $nowBj.ToString('yyyy-MM-dd') }
+    Send-Wecom $msg
+    $newState['_heartbeat'] = @{ time = $now }
 }
 
 $newState['_last_run'] = @{ time = $now }
