@@ -27,6 +27,7 @@ jobs:
       - name: 运行库存检查
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WECOM_WEBHOOK: ${{ vars.WECOM_WEBHOOK }}
           TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
         shell: pwsh
         run: ./monitor.ps1
