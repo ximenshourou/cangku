@@ -44,6 +44,19 @@ function Send-Feishu([string]$markdown) {
     } catch { Write-Log "飞书发送异常: $($_.Exception.Message)" }
 }
 
+# 企微群机器人推送（文本消息 + @所有人）；未配置 WECOM_WEBHOOK 时静默跳过
+function Send-Wecom([string]$markdown) {
+    if (-not $env:WECOM_WEBHOOK) { return }
+    $plain = $markdown -replace '<at[^>]*></at>\s*', '' -replace '\*\*', '' -replace '\[([^\]]*)\]\(([^)]*)\)', '$2' -replace '━━+', '----------'
+    $plain = "【库存监控提醒】`n`n" + $plain
+    $body = @{ msgtype = 'text'; text = @{ content = $plain; mentioned_list = @('@all') } } | ConvertTo-Json -Depth 5
+    try {
+        $r = Invoke-RestMethod -Uri $env:WECOM_WEBHOOK -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
+        if ($r.errcode -eq 0) { Write-Log '企微通知已发送' }
+        else { Write-Log "企微发送失败: $($r.errcode) $($r.errmsg)" }
+    } catch { Write-Log "企微发送异常: $($_.Exception.Message)" }
+}
+
 # 读取上次状态
 $state = @{}
 if (Test-Path $stateFile) {
@@ -182,7 +195,7 @@ foreach ($p in $products) {
     }
 }
 
-foreach ($n in $notifications) { Send-Feishu $n }
+foreach ($n in $notifications) { Send-Feishu $n; Send-Wecom $n }
 
 if ($testMode -or $isHbDue) {
     foreach ($s in $soldNow) {
@@ -192,6 +205,7 @@ if ($testMode -or $isHbDue) {
 if ($testMode) {
     $msg = "<at id=all></at>`n`n**🧪 云端测试**（GitHub Actions 直发，说明云端链路正常）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
     Send-Feishu $msg
+    Send-Wecom $msg
 }
 if ($isHbDue) {
     $msg = "<at id=all></at>`n`n**☀️ 每日汇报**（云端监控正常运行）`n`n" + ($statusLines -join "`n") + "`n`n- 时间：$now"
