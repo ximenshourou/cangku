@@ -111,13 +111,32 @@ foreach ($p in $products) {
         continue
     }
 
+    # 空壳检测：接口有商品但规格名全为空 = 商品已被清空，视为下架
+    $nameOk = $false
+    foreach ($s in @($data.data.skus)) {
+        $n = $s.spec_values.'zh-CN'
+        if (-not $n) { $n = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
+        if ($n) { $nameOk = $true; break }
+    }
+    if (-not $nameOk) {
+        $newState[$p.slug] = @{ status = 'offline'; time = $now }
+        if (-not $firstStatus) { $statusLines += '' }
+        $firstStatus = $false
+        $statusLines += $p.name
+        $statusLines += '- ⛔ 已下架'
+        if ($state[$p.slug].status -ne 'offline') {
+            $notifications += "<at id=all></at>`n`n**⛔ 商品下架**`n`n**$($p.name)** 商品内容已被清空（空壳），视为下架。`n`n- 时间：$now`n- [商品页面](https://shuzixs.cn/products/$($p.slug))"
+        }
+        continue
+    }
+
     $soldOut = [bool]$data.data.is_sold_out
     $skuMap = @{}
     foreach ($s in @($data.data.skus)) {
         $skuName = $s.spec_values.'zh-CN'
         if (-not $skuName) { $skuName = ($s.spec_values.PSObject.Properties | Select-Object -First 1).Value }
         if ($skuName -like 'Codex*') { $skuName = 'Codex 接ma' }
-        $skuName = $skuName -replace ("^" + [regex]::Escape($p.name) + "\s*"), ''
+        $skuName = $skuName -replace ("^" + ($p.name -replace '\s+', '\s*') + "\s*"), ''
         $skuMap[$skuName] = [bool]$s.is_sold_out
     }
     if (-not $skuMap.Count) { $skuMap['全部规格'] = $soldOut }
