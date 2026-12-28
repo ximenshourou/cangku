@@ -1,49 +1,49 @@
 {
-  "chatgpt-ios-pro-100": {
-    "time": "2026-12-28 17:00",
-    "status": "in_stock",
+  "chatgpt-pro-200": {
     "skus": {
       "月卡（需开票）": false,
       "月卡（不开票）": false
-    }
-  },
-  "_last_run": {
-    "time": "2026-12-28 17:00"
+    },
+    "time": "2026-12-29 02:02",
+    "status": "in_stock"
   },
   "chatgpt-plus": {
-    "time": "2026-12-28 17:00",
-    "status": "in_stock",
     "skus": {
       "月卡（需开票）": false,
       "月卡（不开票）": false
-    }
+    },
+    "time": "2026-12-29 02:02",
+    "status": "in_stock"
+  },
+  "chatgpt-ios-pro-100": {
+    "skus": {
+      "月卡（需开票）": false,
+      "月卡（不开票）": false
+    },
+    "time": "2026-12-29 02:02",
+    "status": "in_stock"
+  },
+  "_last_run": {
+    "time": "2026-12-29 02:02"
   },
   "us-sms-verification": {
-    "time": "2026-12-28 17:00",
-    "status": "offline"
-  },
-  "chatgpt-ios-pro-200": {
-    "time": "2026-12-28 17:00",
-    "status": "in_stock",
-    "skus": {
-      "月卡（需开票）": false,
-      "月卡（不开票）": false
-    }
+    "status": "offline",
+    "time": "2026-12-29 02:02"
   },
   "chatgpt-pro-100": {
-    "time": "2026-12-28 17:00",
-    "status": "in_stock",
     "skus": {
       "月卡（开票）": false,
       "月卡（不开票）": false
-    }
+    },
+    "time": "2026-12-29 02:02",
+    "status": "in_stock"
   },
-  "chatgpt-pro-200": {
-    "time": "2026-12-28 17:00",
-    "status": "in_stock",
+  "chatgpt-ios-pro-200": {
     "skus": {
       "月卡（需开票）": false,
       "月卡（不开票）": false
-    }
+    },
+    "time": "2026-12-29 02:02",
+    "status": "in_stock"
   }
 }
